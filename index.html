@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Математический зачёт — конверты</title>
+<style>
+:root{--bg:#f3f5fb;--ink:#172033;--muted:#68738a;--blue:#356df3;--green:#16845b;--red:#c44949;--line:#e2e7f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#111827;color:white;padding:22px 18px 25px;border-radius:0 0 25px 25px}
+.wrap{max-width:760px;margin:auto}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#b9c7e6;font-weight:700}
+h1{font-size:clamp(24px,6vw,34px);line-height:1.12;margin:8px 0}header p{margin:8px 0 0;color:#d0d8e8;font-size:14px}
+main{max-width:760px;margin:auto;padding:16px 14px 36px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:14px;box-shadow:0 5px 18px #17203308}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+button{font:inherit;border:0;border-radius:13px;padding:12px 16px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white;flex:1}.secondary{background:#edf1fa;color:#293750}
+button:disabled{opacity:.45;cursor:not-allowed}.stats{display:flex;gap:10px;margin-top:12px}
+.stat{background:#f5f7fc;border-radius:12px;padding:10px 12px;flex:1;min-width:0}.stat b{display:block;font-size:21px}.stat span{font-size:12px;color:var(--muted)}
+.help{font-size:14px;line-height:1.45;color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.card{min-height:91px;text-align:left;background:white;border:2px solid var(--line);border-radius:15px;padding:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #17203308;transition:.15s}
+.card .word{font-size:14px;line-height:1.25;font-weight:650;overflow-wrap:anywhere}
+.card.selected{border-color:#8795ad;background:#f1f4f9;transform:translateY(-2px)}
+.card.correct{border-color:#8bc9aa;background:#effaf4}.card.incorrect{border-color:#e7a0a0;background:#fff1f1}
+.card:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #f0a52b;outline-offset:2px}
+#feedback{font-size:14px;min-height:22px;margin-top:12px;font-weight:650}.good{color:var(--green)}.bad{color:var(--red)}
+.result{display:none}.result h2{margin:0 0 7px;font-size:21px}.result p{margin:5px 0;color:var(--muted);font-size:14px}
+.pairlist{margin-top:12px;display:grid;gap:7px}.pair{padding:9px 11px;background:#f5f7fc;border-radius:10px;font-size:13px;line-height:1.35}
+.name-label{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit}
+.certificate{display:none;margin-top:14px;padding:14px;border:1px solid #b9d9c8;background:#f2fbf6;border-radius:14px}
+.certificate p{font-size:13px;color:var(--muted);margin:6px 0 12px}
+footer{text-align:center;color:#8a93a6;font-size:12px;padding:0 14px 25px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card{min-height:105px;padding:14px}.card .word{font-size:15px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="eyebrow">Тренажёр к зачёту</div><h1>Математический конверт</h1><p>Собери пары из тем и названий методов, теорем или формул.</p></div></header>
+<main>
+<section class="panel">
+ <div class="toolbar"><div><b id="roundTitle">Конверт №1</b><div class="help">12 карточек · 6 правильных пар</div></div><button class="primary" id="newBtn" type="button">Новый конверт</button></div>
+ <div class="stats">
+  <div class="stat"><b id="pairCount">0 / 6</b><span>Собрано пар</span></div>
+  <div class="stat"><b id="remaining">12</b><span>Карточек не выбрано</span></div>
+  <div class="stat"><b id="score">—</b><span>Результат</span></div>
+ </div>
+</section>
+<section class="panel">
+ <p class="help"><b>Как играть:</b> нажимай на две карточки, которые считаешь подходящей парой. Собери все шесть пар и только потом нажми «Проверить». До проверки сайт не показывает, где ошибки.</p>
+ <div class="grid" id="cards" aria-label="Карточки конверта"></div>
+ <div class="toolbar" style="margin-top:14px">
+  <button class="primary" id="checkBtn" type="button" disabled>Проверить</button>
+  <button class="secondary" id="clearBtn" type="button">Сбросить выбор</button>
+ </div>
+ <div id="feedback" aria-live="polite"></div>
+</section>
+<section class="panel result" id="result">
+ <h2 id="resultTitle"></h2><p id="resultText"></p><div class="pairlist" id="answerList"></div>
+ <div class="certificate" id="certificateBox">
+  <b id="certificateHeading">Результат конверта зафиксирован — скачай сертификат.</b>
+  <label class="name-label" for="studentName">Имя и фамилия для сертификата</label>
+  <input id="studentName" type="text" maxlength="60" placeholder="Например, Иван Иванов">
+  <p>Сертификат с результатом сохраняется как PNG. Для каждого нового конверта доступно одно скачивание в этом браузере. Укажи имя и фамилию: 2–3 слова, только буквы (дефис и апостроф допускаются).</p>
+  <button class="primary" id="downloadCertificate" type="button">Скачать сертификат</button>
+ </div>
+</section>
+<section class="toolbar"><button class="secondary" id="showRules" type="button">Правила</button><button class="secondary" id="resetBtn" type="button">Начать заново</button></section>
+</main>
+<footer>Материалы для подготовки к математическому зачёту.</footer>
+<script>
+"use strict";
+const bank = [
+ {topic:"Учёт погрешности", methods:["Принцип Крылова","Формула Лагранжа","Метод границ"]},
+ {topic:"Решение нелинейных уравнений", methods:["Теорема Декарта","Метод Штурма","Теорема Больцано — Коши","Метод сканирования","Метод деления пополам","Метод Ньютона","Метод хорд","Метод параболической аппроксимации","Метод простых итераций"]},
+ {topic:"Решение систем линейных алгебраических уравнений (СЛАУ)", methods:["Метод Гаусса","Метод Крамера","Метод оптимального исключения","Метод квадратного корня","Метод простых итераций","Метод Зейделя"]},
+ {topic:"Численное интегрирование", methods:["Метод прямоугольника","Метод трапеций","Метод Симпсона","Метод Ньютона — Котеса","Метод Чебышёва","Метод Гаусса"]},
+ {topic:"Задачи Коши (дифференцирование)", methods:["Метод Эйлера","Метод Эйлера — Коши","Метод Рунге — Кутты","Метод Милна","Метод Адамса — Башфорта","Метод Нила","Метод Коши"]},
+ {topic:"Приближение функции", methods:["Метод Лагранжа","Метод Ньютона","Метод наименьших квадратов"]}
+];
+let round=0, selected=null, pairs=[], cards=[], chosenPairs=[], checked=false;
+let currentEnvelopeId = "";
+const CERTIFICATE_LOCK_PREFIX = "mathEnvelopeCertificateDownloaded_v1_";
+const $ = id => document.getElementById(id);
+function certificateAlreadyDownloaded(){
+ try { return !!currentEnvelopeId && localStorage.getItem(CERTIFICATE_LOCK_PREFIX + currentEnvelopeId) === "yes"; }
+ catch(e) { return false; }
+}
+function setCertificateDownloaded(){
+ try { if(currentEnvelopeId) localStorage.setItem(CERTIFICATE_LOCK_PREFIX + currentEnvelopeId, "yes"); } catch(e) {}
+}
+function validFullName(value){
+ const name=value.trim().replace(/\\s+/g," ");
+ const parts=name.split(" ");
+ if(parts.length<2 || parts.length>3) return {ok:false,msg:"Введи фамилию и имя (можно добавить отчество)."};
+ const wordPattern=/^[А-ЯЁа-яёA-Za-z]+(?:[-'][А-ЯЁа-яёA-Za-z]+)*$/;
+ const vowels=/[АЕЁИОУЫЭЮЯаеёиоуыэюяAEIOUYaeiouy]/;
+ for(const part of parts){
+  if(part.length<2 || !wordPattern.test(part)) return {ok:false,msg:"В каждом слове должны быть только буквы. Допускаются дефис и апостроф."};
+  if(!vowels.test(part)) return {ok:false,msg:"Похоже, в ФИО есть случайный набор букв. Проверь написание каждого слова."};
+  if(/(.)\\1{3,}/i.test(part)) return {ok:false,msg:"Проверь ФИО: слишком много повторяющихся букв подряд."};
+ }
+ return {ok:true,value:name};
+}
+function syncCertificateButton(){
+ const btn=$("downloadCertificate");
+ const locked=certificateAlreadyDownloaded();
+ btn.disabled=locked;
+ btn.textContent=locked?"Сертификат уже скачан":"Скачать сертификат";
+ if(locked) $("certificateHeading").textContent="Сертификат для этого конверта уже скачан в этом браузере.";
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeRound(){
+ round++; currentEnvelopeId="env_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,10);
+ selected=null; checked=false; chosenPairs=[];
+ pairs=bank.map((b,i)=>({topic:b.topic,method:b.methods[Math.floor(Math.random()*b.methods.length)],id:i}));
+ cards=shuffle([...pairs.map(p=>({id:"t"+p.id,type:"topic",pair:p.id,text:p.topic})),...pairs.map(p=>({id:"m"+p.id,type:"method",pair:p.id,text:p.method}))]);
+ $("roundTitle").textContent="Конверт №"+round;
+ $("feedback").textContent=""; $("feedback").className="";
+ $("result").style.display="none"; $("certificateBox").style.display="none";
+ $("checkBtn").textContent="Проверить";
+ render(); updateStats();
+}
+function pairFor(cardId){return chosenPairs.find(p=>p.a===cardId||p.b===cardId);}
+function render(){
+ const root=$("cards"); root.innerHTML="";
+ cards.forEach(c=>{
+  const btn=document.createElement("button"); btn.type="button"; btn.className="card";
+  const pair=pairFor(c.id);
+  if(pair && checked) btn.classList.add(pair.correct?"correct":"incorrect");
+  else if(pair) btn.classList.add("selected");
+  if(selected===c.id) btn.classList.add("selected");
+  const span=document.createElement("span"); span.className="word"; span.textContent=c.text; btn.appendChild(span);
+  btn.disabled=checked;
+  btn.addEventListener("click",()=>choose(c.id));
+  root.appendChild(btn);
+ });
+}
+function updateStats(){
+ $("pairCount").textContent=chosenPairs.length+" / 6";
+ $("remaining").textContent=12-chosenPairs.length*2-(selected?1:0);
+ $("score").textContent=checked?chosenPairs.filter(p=>p.correct).length+"/6":"—";
+ $("checkBtn").disabled=checked||chosenPairs.length!==6;
+}
+function choose(id){
+ if(checked)return;
+ const existing=pairFor(id);
+ if(existing){
+  chosenPairs=chosenPairs.filter(p=>p!==existing); selected=null;
+  $("feedback").textContent="Пара снята. Выбери карточки заново.";
+  $("feedback").className=""; render(); updateStats(); return;
+ }
+ if(selected===id){selected=null;render();updateStats();return;}
+ if(!selected){selected=id;render();updateStats();return;}
+ const first=selected; selected=null; chosenPairs.push({a:first,b:id});
+ $("feedback").textContent="Пара выбрана. Продолжай или проверь все шесть пар.";
+ $("feedback").className=""; render(); updateStats();
+}
+function checkAnswers(){
+ if(checked || chosenPairs.length!==6)return;
+ checked=true;
+ chosenPairs.forEach(p=>{
+  const a=cards.find(c=>c.id===p.a), b=cards.find(c=>c.id===p.b);
+  p.correct=!!a && !!b && a.type!==b.type && a.pair===b.pair;
+ });
+ const correct=chosenPairs.filter(p=>p.correct).length;
+ $("feedback").textContent=correct===6?"Все пары собраны правильно! Конверт пройден.":"Проверка завершена. Зелёным отмечены правильные пары, красным — ошибки.";
+ $("feedback").className=correct===6?"good":"bad";
+ $("checkBtn").textContent="Проверено";
+ $("result").style.display="block";
+ $("resultTitle").textContent=correct===6?"Отлично! Конверт пройден.":"Результат: "+correct+" из 6";
+ $("resultText").textContent="Правильных пар: "+correct+". Ошибочных пар: "+(6-correct)+".";
+ $("answerList").innerHTML="";
+ pairs.forEach(p=>{const d=document.createElement("div");d.className="pair";d.textContent=p.topic+" → "+p.method;$("answerList").appendChild(d);});
+ $("certificateHeading").textContent=correct===6
+  ?"Конверт пройден успешно! Скачай сертификат."
+  :"Сертификат результата: конверт проверен, попытка завершена.";
+ $("certificateBox").style.display="block";
+ syncCertificateButton();
+ render(); updateStats();
+ $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function downloadCertificate(){
+ if(certificateAlreadyDownloaded()){
+  syncCertificateButton();
+  alert("Сертификат для этого конверта уже скачивали. Для нового конверта будет доступно новое скачивание.");
+  return;
+ }
+ const validation=validFullName($("studentName").value);
+ if(!validation.ok){
+  alert(validation.msg);
+  $("studentName").focus();
+  return;
+ }
+ const name=validation.value;
+ const canvas=document.createElement("canvas"); canvas.width=1600; canvas.height=1100;
+ const ctx=canvas.getContext("2d");
+ ctx.fillStyle="#fbfaf6";ctx.fillRect(0,0,1600,1100);
+ ctx.strokeStyle="#263b63";ctx.lineWidth=18;ctx.strokeRect(42,42,1516,1016);
+ ctx.strokeStyle="#c7a45b";ctx.lineWidth=4;ctx.strokeRect(66,66,1468,968);
+ ctx.textAlign="center";
+ ctx.fillStyle="#263b63";ctx.font="bold 38px Georgia";ctx.fillText("МАТЕМАТИЧЕСКИЙ ЗАЧЁТ",800,205);
+ ctx.fillStyle="#b18b3e";ctx.font="bold 82px Georgia";ctx.fillText("СЕРТИФИКАТ",800,365);
+ ctx.fillStyle="#30394a";ctx.font="34px Georgia";ctx.fillText("Настоящим подтверждается, что",800,485);
+ ctx.fillStyle="#172b50";ctx.font="bold 58px Georgia";ctx.fillText(name,800,600);
+ ctx.strokeStyle="#c7a45b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(330,630);ctx.lineTo(1270,630);ctx.stroke();
+ const correctCount=chosenPairs.filter(p=>p.correct).length;
+ ctx.fillStyle="#30394a";ctx.font="32px Georgia";
+ ctx.fillText(correctCount===6?"успешно прошёл(а) математический конверт":"прошёл(а) проверку математического конверта",800,725);
+ ctx.font="30px Georgia";ctx.fillText(correctCount===6?"Все 6 пар составлены правильно.":"Результат попытки зафиксирован.",800,785);
+ ctx.fillStyle="#263b63";ctx.font="bold 28px Georgia";ctx.fillText("Результат: "+correctCount+" / 6",800,890);
+ ctx.fillStyle="#697386";ctx.font="24px Georgia";ctx.fillText("Дата: "+new Date().toLocaleDateString("ru-RU"),800,955);
+ const link=document.createElement("a");
+ link.download="Sertifikat-rezultat-konverta.png";
+ link.href=canvas.toDataURL("image/png");link.click();
+ setCertificateDownloaded();
+ syncCertificateButton();
+}
+$("newBtn").addEventListener("click",makeRound);
+$("resetBtn").addEventListener("click",makeRound);
+$("checkBtn").addEventListener("click",checkAnswers);
+$("clearBtn").addEventListener("click",()=>{
+ if(checked)return;
+ chosenPairs=[];selected=null;
+ $("feedback").textContent="Все выбранные пары сброшены.";
+ $("feedback").className="";render();updateStats();
+});
+$("showRules").addEventListener("click",()=>alert("В конверте 12 одинаково оформленных карточек. Составь 6 пар, затем нажми «Проверить». До проверки сайт не раскрывает правильность ответов. Чтобы снять отдельную пару, нажми на одну из её карточек. Кнопка «Сбросить выбор» очищает все пары."));
+$("downloadCertificate").addEventListener("click",downloadCertificate);
+makeRound();
+</script>
+</body></html>
